@@ -1,6 +1,9 @@
 import "server-only";
 import Stripe from "stripe";
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+  timeout: 10_000,
+  maxNetworkRetries: 1,
+});
 
 export async function getStripeProducts() {
   try {

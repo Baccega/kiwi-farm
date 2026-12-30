@@ -19,8 +19,9 @@ import Faq from "./_components/Faq";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import CdnImage from "~/components/cdnImage";
 
-export default async function HomePage(props: { params: { locale: string } }) {
-  setRequestLocale(props.params.locale);
+export default async function HomePage(props: { params: Promise<{ locale: string }> }) {
+  const { locale } = await props.params;
+  setRequestLocale(locale);
   const t = await getTranslations();
 
   const SERVICES = [
@@ -96,7 +97,7 @@ export default async function HomePage(props: { params: { locale: string } }) {
         imgSrc="/enea.jpeg"
         imgAlt={t("HomePage.businessAlt")}
         ctaText={t("HomePage.businessCta")}
-        ctaHref={`/${props.params.locale}/contacts`}
+        ctaHref={`/${locale}/contacts`}
       />
       <section
         id="prodotti"
@@ -117,7 +118,7 @@ export default async function HomePage(props: { params: { locale: string } }) {
               </div>
             ))}
           >
-            <ProductList locale={props.params.locale} />
+            <ProductList locale={locale} />
           </Suspense>
         </div>
       </section>
@@ -131,7 +132,7 @@ export default async function HomePage(props: { params: { locale: string } }) {
           </h2>
           {SERVICES.map((service) => (
             <Link
-              href={`/${props.params.locale}/services/${service.id}`}
+              href={`/${locale}/services/${service.id}`}
               scroll={false}
               key={service.id}
             >

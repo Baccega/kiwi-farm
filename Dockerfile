@@ -1,39 +1,29 @@
-FROM node:20.9.0-slim as base
-# RUN apk add --no-cache g++ make py3-pip libc6-compat
+FROM node:24.24.0-bookworm-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
 WORKDIR /app
-COPY package.json ./
-COPY pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml ./
 EXPOSE 3000
 
-FROM base as builder
-WORKDIR /app
-COPY . .
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm run build
-
-
-FROM base as production
-WORKDIR /app
-
-ENV NODE_ENV=production
+FROM base AS builder
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
-
-RUN addgroup -g 1001 -S nodejs
-RUN adduser -S nextjs -u 1001
-USER nextjs
-
-
-COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/public ./public
-
-CMD pnpm run start
-
-FROM base as dev
-ENV NODE_ENV=development
-RUN pnpm install 
 COPY . .
-CMD pnpm run dev
+RUN --mount=type=secret,id=kiwi_env,required=true \
+    KIWI_STANDALONE=1 node --env-file=/run/secrets/kiwi_env node_modules/next/dist/bin/next build --webpack
+
+FROM base AS dev
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+COPY . .
+CMD ["pnpm", "run", "dev"]
+
+FROM node:24.24.0-bookworm-slim AS production
+WORKDIR /app
+ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
+EXPOSE 3000
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/public ./public
+USER node
+CMD ["node", "server.js"]

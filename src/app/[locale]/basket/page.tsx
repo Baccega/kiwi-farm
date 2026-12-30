@@ -6,7 +6,7 @@ import { AlertCircle, Coins, Trash } from "lucide-react";
 import BasketProduct from "./_components/BasketProduct";
 import { useContext } from "react";
 import { getFormattedPrice } from "~/lib/utils";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Select,
   SelectTrigger,
@@ -28,7 +28,8 @@ import { Combobox } from "~/components/ui/combobox";
 import { AVAILABLE_HOME_DELIVERIES } from "~/lib/homeDelivery";
 import { useShipping } from "./_hooks/useShipping";
 
-export default function BasketPage(props: { params: { locale: string } }) {
+export default function BasketPage() {
+  const locale = useLocale();
   const t = useTranslations("Basket");
   const basket = useBasketStore((state) => state.basket);
   const shippingLocation = useBasketStore((state) => state.shippingLocation);
@@ -72,7 +73,7 @@ export default function BasketPage(props: { params: { locale: string } }) {
 
   function handleBuyButtonClick() {
     router.push(
-      `/${props.params.locale}/checkout?shippingLocation=${shippingLocation}`,
+      `/${locale}/checkout?shippingLocation=${shippingLocation}`,
     );
   }
 

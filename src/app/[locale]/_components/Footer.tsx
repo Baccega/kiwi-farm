@@ -1,5 +1,5 @@
 "use client";
-import { useConsentManager } from "@c15t/nextjs";
+import { useSetActiveUI } from "@c15t/react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button, buttonVariants } from "~/components/ui/button";
@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "~/components/ui/button";
 export default function Footer(props: { locale: string }) {
   const t = useTranslations("Footer");
   const year = new Date().getFullYear();
-  const { setIsPrivacyDialogOpen } = useConsentManager();
+  const setActiveUI = useSetActiveUI();
 
   return (
     <footer className="bg-primary-80">
@@ -27,7 +27,7 @@ export default function Footer(props: { locale: string }) {
             variant="link"
             size="sm"
             className="text-primary-foreground"
-            onClick={() => setIsPrivacyDialogOpen(true)}
+            onClick={() => setActiveUI("dialog")}
           >
             {t("cookies")}
           </Button>

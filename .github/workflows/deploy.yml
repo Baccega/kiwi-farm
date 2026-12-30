@@ -2,32 +2,60 @@ name: Deploy Next App
 on:
   push:
     branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiwi-farm-production
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      SSH_KEY: ${{secrets.SSH_KEY}}
-      PROD_ENV: ${{secrets.PROD_ENV}}
     steps:
-      - uses: actions/checkout@master
-      - uses: pnpm/action-setup@v4
-        name: Install pnpm
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-            version: 8.10.5
-            run_install: false
-      - name: Install Node.js
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: pnpm/action-setup@f53f5227a9e83886ab598c617f3c170fab62f0d3 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-            node-version: 20.9.0
-            cache: 'pnpm'
-      - run: mkdir ~/.ssh
-      - run: echo "$SSH_KEY" >> ~/.ssh/github-action
-      - run: chmod 400 ~/.ssh/github-action
-      - run: echo -e "Host vps\n\tUser root\n\tHostname 212.227.85.17\n\tIdentityFile ~/.ssh/github-action\n\tStrictHostKeyChecking No" >> ~/.ssh/config
-      - run: echo "$PROD_ENV" >> ./.env
+          node-version-file: .nvmrc
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: NODE_ENV=production && pnpm run build
-      - run: ssh vps "cd /var/www/ && rm -rf .next && git pull"
-      - run: rsync -re ssh ./.next/ vps:/var/www/.next
-      - run: rsync -re ssh ./.env vps:/var/www/.env
-      - run: ssh vps "source ~/.nvm/nvm.sh && pm2 restart kiwi-farm"
+      - run: pnpm lint
+      - name: Build
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          umask 077
+          printf '%s\n' "$PROD_ENV" > "$RUNNER_TEMP/kiwi.env"
+          unset PROD_ENV
+          node --env-file="$RUNNER_TEMP/kiwi.env" node_modules/next/dist/bin/next build --webpack
+      - name: Deploy
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
+        run: |
+          [[ "$DEPLOY_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$DEPLOY_SSH_USER" != root ]]
+          test -n "$SSH_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/github-action
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONFIG
+          Host vps
+            HostName 212.227.85.17
+            User $DEPLOY_SSH_USER
+            IdentityFile ~/.ssh/github-action
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+          CONFIG
+          ssh vps 'cd /var/www && git pull --ff-only && source ~/.nvm/nvm.sh && nvm use && pnpm install --frozen-lockfile --prod'
+          rsync -re ssh --delete --exclude /cache/ ./.next/ vps:/var/www/.next/
+          rsync -pre ssh --chmod=F600 "$RUNNER_TEMP/kiwi.env" vps:/var/www/.env
+          ssh vps 'cd /var/www && source ~/.nvm/nvm.sh && nvm use && pm2 restart kiwi-farm'
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/kiwi.env" ~/.ssh/github-action

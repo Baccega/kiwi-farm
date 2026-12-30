@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+
 // import { useQuery } from "@tanstack/react-query";
 import { useBasketStore } from "../providers";
 import {
@@ -33,7 +35,8 @@ function Checkout({ locale }: { locale: string }) {
   );
 }
 
-export default function CheckoutPage(props: { params: { locale: string } }) {
+export default function CheckoutPage() {
+  const locale = useLocale();
   const basket = useBasketStore((state) => state.basket);
 
   if (basket.length === 0) {
@@ -43,7 +46,7 @@ export default function CheckoutPage(props: { params: { locale: string } }) {
   return (
     <main className="pt-header text-primary-80">
       <Suspense>
-        <Checkout locale={props.params.locale} />
+        <Checkout locale={locale} />
       </Suspense>
     </main>
   );

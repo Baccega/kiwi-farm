@@ -6,10 +6,11 @@ import CdnImage from "~/components/cdnImage";
 import Image from "next/image";
 
 export async function generateMetadata({
-  params: { locale },
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Metadata" });
 
   return {
@@ -28,8 +29,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function Page(props: { params: { locale: string } }) {
-  setRequestLocale(props.params.locale);
+export default async function Page(props: { params: Promise<{ locale: string }> }) {
+  const { locale } = await props.params;
+  setRequestLocale(locale);
   const t = await getTranslations("Services");
   return (
     <main className="gap-4 pt-header">

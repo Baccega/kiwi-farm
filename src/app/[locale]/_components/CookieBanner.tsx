@@ -1,9 +1,10 @@
 "use client";
 import {
-  ConsentManagerDialog,
-  CookieBanner,
-  useConsentManager,
-} from "@c15t/nextjs";
+  ConsentDialog,
+  ConsentBanner,
+  useConsent,
+  useExplicitChoice,
+} from "@c15t/react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import posthog from "posthog-js";
@@ -12,26 +13,35 @@ import { buttonVariants } from "~/components/ui/button";
 
 export default function CookiesBanner({ locale }: { locale: string }) {
   const t = useTranslations("Cookies");
-  const { hasConsentFor } = useConsentManager();
-  const hasMesurementCookiesConsent = hasConsentFor("measurement");
+  const measurementAllowed = useConsent("measurement");
+  const hasChoice = useExplicitChoice() !== null;
 
-  // Enable Posthog if the user has consented
   useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      !hasMesurementCookiesConsent ||
-      !process.env.NEXT_PUBLIC_POSTHOG_KEY
-    )
+    if (!measurementAllowed || !hasChoice) {
+      if (posthog.__loaded) posthog.opt_out_capturing();
       return;
-    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
-      api_host: "/ingest",
-      ui_host: "https://eu.i.posthog.com",
-    });
-  }, [hasMesurementCookiesConsent]);
+    }
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    if (!key) return;
+    if (!posthog.__loaded) {
+      posthog.init(key, {
+        api_host: "/ingest",
+        ui_host: "https://eu.i.posthog.com",
+        disable_session_recording: true,
+        before_send: (event) => {
+          if (window.location.pathname.includes("/checkout")) return null;
+          if (JSON.stringify(event?.properties).includes("session_id=")) return null;
+          return event;
+        },
+      });
+    } else if (posthog.has_opted_out_capturing()) {
+      posthog.opt_in_capturing();
+    }
+  }, [measurementAllowed, hasChoice]);
 
   return (
     <>
-      <CookieBanner
+      <ConsentBanner
         title={t("bannerTitle")}
         description={
           <>
@@ -84,7 +94,7 @@ export default function CookiesBanner({ locale }: { locale: string }) {
           </>
         }
       />
-      <ConsentManagerDialog />
+      <ConsentDialog />
     </>
   );
 }

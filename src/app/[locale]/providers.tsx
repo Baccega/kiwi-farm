@@ -21,7 +21,7 @@ import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 import CookiesBanner from "./_components/CookieBanner";
 import { TooltipProvider } from "~/components/ui/tooltip";
-import { ConsentManagerProvider } from "@c15t/nextjs";
+import { ConsentProvider, local } from "@c15t/react";
 import { useLocale, useTranslations } from "next-intl";
 
 interface BasketState {
@@ -132,14 +132,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <ConsentManagerProvider
+    <ConsentProvider
       options={{
-        mode: "offline",
+        mode: local(),
         consentCategories: ["necessary", "measurement"],
-        ignoreGeoLocation: true,
-        translations: {
-          defaultLanguage: locale,
-          translations: {
+        i18n: {
+          locale,
+          detectBrowserLanguage: false,
+          messages: {
             [locale]: {
               common: {
                 acceptAll: t("Cookies.acceptAll"),
@@ -196,6 +196,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           </TooltipProvider>
         </QueryClientProvider>
       </PostHogProvider>
-    </ConsentManagerProvider>
+    </ConsentProvider>
   );
 }

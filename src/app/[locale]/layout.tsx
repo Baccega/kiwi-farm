@@ -4,7 +4,7 @@ import { Bricolage_Grotesque } from "next/font/google";
 import Header from "./_components/Header";
 import Footer from "./_components/Footer";
 import Providers from "./providers";
-import { NextIntlClientProvider } from "next-intl";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
 import {
   getMessages,
   getTranslations,
@@ -19,10 +19,11 @@ const font = Bricolage_Grotesque({
 });
 
 export async function generateMetadata({
-  params: { locale },
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Metadata" });
 
   return {
@@ -68,29 +69,30 @@ export function generateStaticParams() {
 
 export default async function RootLayout(props: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await props.params;
   // Ensure that the incoming `locale` is valid
-  if (!routing.locales.includes(props.params.locale)) {
+  if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
 
   // Set locale for server components
-  setRequestLocale(props.params.locale);
+  setRequestLocale(locale);
 
   const messages = await getMessages();
 
   return (
-    <html lang={props.params.locale}>
+    <html lang={locale}>
       <body
         className={`min-dvh ${font.className} grid grid-rows-[1fr,auto] text-primary-80`}
       >
         <NextIntlClientProvider messages={messages}>
           <Providers>
-            <Header locale={props.params.locale} />
+            <Header locale={locale} />
             {props.children}
             <div id="modal-root" />
-            <Footer locale={props.params.locale} />
+            <Footer locale={locale} />
           </Providers>
         </NextIntlClientProvider>
       </body>

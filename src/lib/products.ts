@@ -21,7 +21,7 @@ const PRODUCTS = {
 export type ProductSlug = keyof typeof PRODUCTS;
 
 export function getAllProductsSlugs() {
-  return Object.keys(PRODUCTS);
+  return Object.keys(PRODUCTS) as ProductSlug[];
 }
 
 export function getStripeIdFromSlug(slug: keyof typeof PRODUCTS) {
@@ -29,5 +29,5 @@ export function getStripeIdFromSlug(slug: keyof typeof PRODUCTS) {
 }
 
 export function isSlugValid(slug: string) {
-  return Object.keys(PRODUCTS).includes(slug);
+  return Object.hasOwn(PRODUCTS, slug);
 }

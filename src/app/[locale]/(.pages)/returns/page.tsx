@@ -15,8 +15,9 @@ export async function generateMetadata() {
   };
 }
 
-export default async function Page(props: { params: { locale: string } }) {
-  setRequestLocale(props.params.locale);
+export default async function Page(props: { params: Promise<{ locale: string }> }) {
+  const { locale } = await props.params;
+  setRequestLocale(locale);
 
   return (
     <main className="container flex min-h-section flex-col gap-4 px-6 pb-10 pt-header md:px-16">

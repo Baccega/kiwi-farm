@@ -161,6 +161,7 @@
   "Checkout": {
     "title": "🎉 Grazie per il tuo acquisto 🎉",
     "description": "Una ricevuta è stata inviata a `{customerEmail}`",
+    "paymentPending": "Il pagamento è in elaborazione.",
     "loading": "Caricamento..."
   },
   "Navigation": {

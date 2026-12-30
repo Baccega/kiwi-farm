@@ -20,10 +20,11 @@ import { Suspense } from "react";
 import { Skeleton } from "~/components/ui/skeleton";
 
 export async function generateMetadata({
-  params: { locale, slug },
+  params,
 }: {
-  params: { locale: string; slug: string };
+  params: Promise<{ locale: string; slug: string }>;
 }) {
+  const { locale, slug } = await params;
   if (!isSlugValid(slug)) {
     return notFound();
   }
@@ -54,15 +55,16 @@ export async function generateMetadata({
 }
 
 export default async function Page(props: {
-  params: { slug: string; locale: string };
+  params: Promise<{ slug: string; locale: string }>;
 }) {
-  setRequestLocale(props.params.locale);
-  if (!isSlugValid(props.params.slug)) {
+  const { locale, slug } = await props.params;
+  setRequestLocale(locale);
+  if (!isSlugValid(slug)) {
     return notFound();
   }
 
   // Checked slug validity above
-  const stripeId = getStripeIdFromSlug(props.params.slug as ProductSlug);
+  const stripeId = getStripeIdFromSlug(slug as ProductSlug);
   const product = await getStripeProduct(stripeId);
   const t = await getTranslations("Products");
 
@@ -101,11 +103,11 @@ export default async function Page(props: {
           </figure>
           <div className="flex grow flex-col gap-4">
             <p className="">
-              {product.metadata?.[`${props.params.locale}_description`]}
+              {product.metadata?.[`${locale}_description`]}
               <meta
                 itemProp="description"
                 content={
-                  product.metadata?.[`${props.params.locale}_description`]
+                  product.metadata?.[`${locale}_description`]
                 }
               />
               <span
@@ -149,7 +151,7 @@ export default async function Page(props: {
             >
               <ProductList
                 filter={(cur) => cur.id !== product.id}
-                locale={props.params.locale}
+                locale={locale}
               />
             </Suspense>
           </div>

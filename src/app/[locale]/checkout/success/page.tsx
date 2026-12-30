@@ -1,59 +1,59 @@
 "use client";
 
-import { redirect } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import { redirect, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useStripeSession } from "./_hooks/useStripeSession";
 import { useBasketStore } from "~/app/[locale]/providers";
-import { useUrlParams } from "./_hooks/useUrlParams";
-import { useTranslations } from "next-intl";
-import { useCallback } from "react";
-import { useTelegramNotification } from "./_hooks/useTelegramNotification";
+import { checkoutSessionIdSchema } from "~/types/Api";
 
-export default function CheckoutPage(props: { params: { locale: string } }) {
+function CheckoutSuccess() {
   const t = useTranslations("Checkout");
-  const urlParams = useUrlParams();
-  const sessionId = urlParams?.get("session_id") ?? "";
+  const locale = useLocale();
+  const sessionId = useSearchParams().get("session_id");
+  const { data: session, error } = useStripeSession(sessionId, locale);
   const emptyBasket = useBasketStore((state) => state.emptyBasket);
-  const { isLoading, sendTelegramNotification } = useTelegramNotification(
-    props.params.locale,
-    sessionId,
-  );
+  const paid = session?.paid === true;
 
-  const handlePaymentCompleted = useCallback(async () => {
-    emptyBasket();
-    await sendTelegramNotification();
-  }, [emptyBasket, sendTelegramNotification]);
+  useEffect(() => {
+    if (paid) emptyBasket();
+  }, [emptyBasket, paid]);
 
-  const { status, customerEmail, error } = useStripeSession(
-    sessionId,
-    handlePaymentCompleted,
-    props.params.locale,
-  );
-
-  if (status === "open" || error) {
-    return redirect("/");
+  if (
+    !checkoutSessionIdSchema.safeParse(sessionId).success ||
+    error ||
+    (session && session.status !== "complete")
+  ) {
+    redirect(`/${locale}`);
   }
 
-  // const { data, isLoading } = useQuery({
-  //   queryKey: ["checkout-session"],
-  //   queryFn: createStripeCheckoutSession,
-  // });
   return (
     <main className="pt-header text-primary-80">
       <section
         id="checkout-success"
         className="container relative flex min-h-section flex-col gap-2 pt-header md:px-16"
       >
-        {status === "complete" && !isLoading ? (
+        {paid ? (
           <>
             <h1 className="text-center text-3xl font-bold">{t("title")}</h1>
-            <p className="text-center text-xl font-bold">
-              {t("description", { customerEmail: customerEmail })}
-            </p>
+            {session.customer_email && (
+              <p className="text-center text-xl font-bold">
+                {t("description", { customerEmail: session.customer_email })}
+              </p>
+            )}
           </>
         ) : (
-          <p>{t("loading")}</p>
+          <p>{t(session ? "paymentPending" : "loading")}</p>
         )}
       </section>
     </main>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense>
+      <CheckoutSuccess />
+    </Suspense>
   );
 }

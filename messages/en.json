@@ -161,6 +161,7 @@
   "Checkout": {
     "title": "🎉 Thank you for your purchase 🎉",
     "description": "A receipt has been sent to `{customerEmail}`",
+    "paymentPending": "Your payment is being processed.",
     "loading": "Loading..."
   },
   "Navigation": {

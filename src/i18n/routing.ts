@@ -2,7 +2,7 @@ import { defineRouting } from "next-intl/routing";
 import { createNavigation } from "next-intl/navigation";
 
 // A list of all locales that are supported
-export const AVAILABLE_LOCALES = ["it", "en"];
+export const AVAILABLE_LOCALES = ["it", "en"] as const;
 
 export const routing = defineRouting({
   locales: AVAILABLE_LOCALES,
